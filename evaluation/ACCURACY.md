@@ -7,7 +7,7 @@ Measured on 29 Nov 2026 on a Jira Cloud developer site, using the app's own samp
 - 8 invented NDAs, 825 to 1,048 words each (two to three pages), in mixed formats: 4 attached as Word files, 1 as a 3-page PDF, 3 pasted into the request. Clause order and wording vary, and each contains boilerplate the playbook does not cover.
 - 9 playbook clauses per NDA, so 72 clause judgements per run.
 - The expected position for every clause (standard, fallback, walk-away, missing) was written by hand in `src/backend/sample-requests.js` before any run.
-- Each run checked all 8 requests from the NDA queue page, in two batches (5 + 3), one confirmation per batch. Scored with `node evaluation/score.mjs evaluation/runN.txt`.
+- Each run checked all 8 requests from the NDA queue page, in two batches (5 + 3), one confirmation per batch. Each run was scored by a script against those expected answers.
 
 ## Results
 

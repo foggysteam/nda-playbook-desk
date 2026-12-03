@@ -6,12 +6,7 @@
   "license": "MIT",
   "private": true,
   "scripts": {
-    "lint": "eslint src/**/*",
     "test": "node --test test/review-core.test.mjs test/documents.test.mjs test/precedent.test.mjs test/checks.test.mjs test/routing.test.mjs test/queue.test.mjs test/samples.test.mjs test/freeze.test.mjs"
-  },
-  "devDependencies": {
-    "eslint": "^8.56.0",
-    "eslint-plugin-react-hooks": "^4.6.0"
   },
   "dependencies": {
     "@forge/api": "^8.5.1",
