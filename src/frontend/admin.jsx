@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import ForgeReconciler, {
   Box, Button, Checkbox, Heading, Inline, Label, LoadingButton, SectionMessage, Spinner, Stack, Text, TextArea, Textfield, UserPicker,
 } from '@forge/react';
-import { invoke } from '@forge/bridge';
+import { invoke, rovo } from '@forge/bridge';
 
 const FIELDS = [
   { key: 'name', label: 'Clause', rows: 1 },
@@ -22,12 +22,18 @@ const App = () => {
   const [msg, setMsg] = useState(null);
   const [busy, setBusy] = useState(null);
   const [settings, setSettings] = useState(null);
+  const [rovoOn, setRovoOn] = useState(true);
+  // Text fields are uncontrolled (defaultValue): a controlled field round-trips every keystroke through the
+  // bridge and loses characters or jumps the cursor when typing fast. formVersion remounts them when a fresh
+  // copy arrives from the server (load, reset, save).
+  const [formVersion, setFormVersion] = useState(0);
 
   const apply = (res, okText) => {
     if (!res.ok) return setMsg({ appearance: 'error', text: res.error });
     if (res.data.playbook) {
       setPlaybook(res.data.playbook);
       setIsSample(res.data.isSample);
+      setFormVersion((v) => v + 1);
     }
     if (okText) setMsg({ appearance: 'success', text: okText });
     return null;
@@ -36,6 +42,7 @@ const App = () => {
   useEffect(() => {
     invoke('getPlaybook').then((res) => { apply(res); setLoading(false); });
     invoke('getSettings').then((res) => { if (res.ok) setSettings(res.data); });
+    rovo.isEnabled().then((on) => setRovoOn(Boolean(on))).catch(() => setRovoOn(true));
   }, []);
 
   const setField = (i, key, value) => setPlaybook((p) => ({
@@ -58,6 +65,7 @@ const App = () => {
     setBusy(null);
     if (!res.ok) return setMsg({ appearance: 'error', text: res.error });
     setSettings(res.data);
+    setFormVersion((v) => v + 1);
     return setMsg({ appearance: 'success', text: res.data.seniorReviewerId ? `Routing saved. Escalations go to ${res.data.seniorReviewerName || 'the chosen person'}.` : 'Routing saved. No senior reviewer set: escalations are labelled but not assigned.' });
   };
 
@@ -71,6 +79,11 @@ const App = () => {
       </Stack>
 
       {msg ? <SectionMessage appearance={msg.appearance}><Text>{msg.text}</Text></SectionMessage> : null}
+      {!rovoOn ? (
+        <SectionMessage appearance="warning" title="Rovo is not turned on for this site">
+          <Text>You can set up the playbook and routing and create the sample requests here, but checking an NDA needs Rovo: the NDA Playbook Desk agent does the reading. An organization admin can turn on Rovo in Atlassian Administration.</Text>
+        </SectionMessage>
+      ) : null}
 
       <SectionMessage appearance="discovery" title="Try it with sample data">
         <Text>Adds nine invented NDA review requests (two to three pages each; some as Word or PDF attachments, one with planted text aimed at an AI, and two from the same counterparty) to the first project listed under "Projects with NDA requests" below. If you have no suitable project, create one in Jira first: a Jira Service Management legal project works best, but any Jira project works. Then open the NDA queue from the Apps menu and click "Check with Rovo".</Text>
@@ -105,7 +118,8 @@ const App = () => {
               <Label labelFor="nda-projects">Projects with NDA requests (keys, comma separated). The NDA queue page lists their open requests.</Label>
               <Textfield
                 id="nda-projects"
-                value={Array.isArray(settings.ndaProjects) ? settings.ndaProjects.join(', ') : (settings.ndaProjects || '')}
+                key={`projects-${formVersion}`}
+                defaultValue={Array.isArray(settings.ndaProjects) ? settings.ndaProjects.join(', ') : (settings.ndaProjects || '')}
                 onChange={(e) => setSettings((x) => ({ ...x, ndaProjects: e.target.value }))}
               />
             </Box>
@@ -136,7 +150,7 @@ const App = () => {
 
       <Box>
         <Label labelFor="playbook-name">Playbook name</Label>
-        <Textfield id="playbook-name" value={playbook.name} onChange={(e) => setPlaybook((p) => ({ ...p, name: e.target.value }))} />
+        <Textfield id="playbook-name" key={`name-${formVersion}`} defaultValue={playbook.name} onChange={(e) => setPlaybook((p) => ({ ...p, name: e.target.value }))} />
       </Box>
 
       {playbook.clauses.map((c, i) => (
@@ -146,9 +160,9 @@ const App = () => {
               <Box key={f.key}>
                 <Label labelFor={`${c.id}-${f.key}`}>{f.label}</Label>
                 {f.rows === 1 ? (
-                  <Textfield id={`${c.id}-${f.key}`} value={fieldValue(c, f.key)} onChange={(e) => setField(i, f.key, e.target.value)} />
+                  <Textfield id={`${c.id}-${f.key}`} key={`${formVersion}-${f.key}`} defaultValue={fieldValue(c, f.key)} onChange={(e) => setField(i, f.key, e.target.value)} />
                 ) : (
-                  <TextArea id={`${c.id}-${f.key}`} value={c[f.key]} minimumRows={f.rows} onChange={(e) => setField(i, f.key, e.target.value)} />
+                  <TextArea id={`${c.id}-${f.key}`} key={`${formVersion}-${f.key}`} defaultValue={c[f.key]} minimumRows={f.rows} onChange={(e) => setField(i, f.key, e.target.value)} />
                 )}
               </Box>
             ))}

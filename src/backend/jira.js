@@ -166,8 +166,11 @@ export async function addAttachment(issueKey, filename, bytes, mimeType) {
 }
 
 // Earlier reviewed requests the current user can see, with the stored review attached.
-export async function searchReviewedRequests(max = 100) {
-  const jql = 'labels in (nda-risk-low, nda-risk-medium, nda-risk-high) ORDER BY updated DESC';
+// Earlier reviews, limited to the team's NDA projects when settings list any (keys are validated on save).
+export async function searchReviewedRequests(max = 100, projects = []) {
+  const keys = (projects || []).filter((k) => /^[A-Z][A-Z0-9_]+$/.test(k));
+  const scope = keys.length ? `project in (${keys.map((k) => `"${k}"`).join(', ')}) AND ` : '';
+  const jql = `${scope}labels in (nda-risk-low, nda-risk-medium, nda-risk-high) ORDER BY updated DESC`;
   const res = await jira(route`/rest/api/3/search/jql?jql=${jql}&maxResults=${String(max)}&fields=summary&properties=${REVIEW_PROPERTY}`);
   return ((res && res.issues) || []).map((i) => ({
     key: i.key,

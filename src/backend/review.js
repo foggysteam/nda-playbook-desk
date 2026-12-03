@@ -1,6 +1,7 @@
-import { buildReview, sourceUsage, RISK_TITLE, POSITION_TITLE } from './review-core';
+import { buildReview, inputFingerprint, isRepeatSave, sourceUsage, RISK_TITLE, POSITION_TITLE } from './review-core';
 import { getNdaSources, describeSource } from './sources';
 import { getPlaybook } from './playbook';
+import { getSettings } from './settings';
 import { buildPrecedent, partyKey, precedentLine } from './precedent';
 import { routeRequest, routingLine } from './routing';
 import { bulletList, doc, heading, paragraph, panel, strong, table, text } from './adf';
@@ -76,7 +77,8 @@ export function reviewCommentAdf(review) {
 
 async function findPrecedent(key, review) {
   try {
-    const past = await searchReviewedRequests(100);
+    const settings = await getSettings().catch(() => ({ ndaProjects: [] }));
+    const past = await searchReviewedRequests(100, settings.ndaProjects);
     const precedent = buildPrecedent({ issueKey: key, counterparty: review.counterparty, items: review.items }, past);
     // Fill in names for older decisions that only stored an account ID.
     const names = new Map();
@@ -100,11 +102,15 @@ async function findPrecedent(key, review) {
 
 export async function saveReview(issueKey, reviewJson, accountId) {
   const key = checkIssueKey(issueKey);
+  const fingerprint = inputFingerprint(reviewJson);
+  const existing = await getIssueProperty(key, REVIEW_PROPERTY).catch(() => null);
+  if (isRepeatSave(existing, fingerprint)) return { key, review: existing, priorityRaised: false, repeated: true };
   const playbook = await getPlaybook();
   const [{ sources }, me] = await Promise.all([getNdaSources(key), getMyself().catch(() => null)]);
   const sourceText = sources.filter((x) => x.text).map((x) => x.text).join(String.fromCharCode(10, 10));
   const review = buildReview(reviewJson, playbook, { accountId, sourceText });
   review.counterpartyKey = partyKey(review.counterparty);
+  review.inputFingerprint = fingerprint;
   review.reviewedByName = (me && me.displayName) || null;
   const usage = sourceUsage(review.items, sources);
   const used = usage.filter((u) => u.quotesFound > 0).sort((a, b) => b.quotesFound - a.quotesFound);

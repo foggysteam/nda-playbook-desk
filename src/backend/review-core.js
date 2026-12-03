@@ -269,3 +269,26 @@ export const POSITION_TITLE = {
   missing: 'Missing',
   unclear: 'Needs a look',
 };
+
+// Rovo sometimes calls a save action a second time while a slow batch is still running. A save whose input
+// is identical to the review already stored a few minutes ago is treated as that same save, so the request
+// gets one internal note and one routing step, not two.
+export const REPEAT_WINDOW_MS = 10 * 60 * 1000;
+
+export function inputFingerprint(input) {
+  const s = typeof input === 'string' ? input : JSON.stringify(input === undefined ? null : input);
+  let h1 = 0x811c9dc5; let h2 = 0x01000193;
+  for (let i = 0; i < s.length; i += 1) {
+    const c = s.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ c, 0x5bd1e995) >>> 0;
+  }
+  return `${s.length.toString(36)}-${h1.toString(36)}-${h2.toString(36)}`;
+}
+
+export function isRepeatSave(existing, fingerprint, now = Date.now()) {
+  if (!existing || !existing.inputFingerprint || existing.inputFingerprint !== fingerprint) return false;
+  if (existing.decision) return false;
+  const at = Date.parse(existing.reviewedAt);
+  return Number.isFinite(at) && now - at >= 0 && now - at < REPEAT_WINDOW_MS;
+}

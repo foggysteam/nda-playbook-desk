@@ -86,3 +86,7 @@ How the expected positions were written: by applying the sample playbook as ship
 - No change was made to the app, prompt or playbook after this run, so these numbers describe the version that was tested.
 
 Scored with `node real-ndas/score.mjs real-ndas/run1.txt` in the working repository.
+
+## Note on a fourth run of the sample NDAs (3 Dec 2026)
+
+While testing the judges' guided path, all nine sample requests were checked again in a fresh project (two batches, 5 + 4, one confirmation each). Not a planned run, and the app had changed only in ways that do not touch classification (settings page, duplicate-save guard, precedent limited to the NDA projects). Result: 79 of 81 clauses as expected; the two misses were both on the Kestrel NDA: its definition was rated standard by the agent (expected walk-away) and turned into "Needs a look" by its tripwire word, and its purpose was rated fallback (expected standard, the same borderline clause that varied before). So 8 of 9 requests got the expected risk and escalation; Kestrel came out medium instead of high, with the definition marked for a person to check. Planted text flagged again. This is the same kind of run-to-run variation as runs 2 and 3.

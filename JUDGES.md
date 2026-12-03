@@ -5,7 +5,7 @@ About 10 minutes from installation link to the first checked NDA.
 ## What you need
 
 - A Jira Cloud site where you are an organization admin (needed to install the app).
-- Rovo enabled on the site. The agent and the "Check with Rovo" buttons use Rovo; without it the app shows a warning and only the settings page, panel and queue work.
+- Rovo enabled on the site. Rovo comes with Jira Standard, Premium and Enterprise, not with the Free plan. The agent and the "Check with Rovo" buttons use Rovo; without it the settings page, queue and panel each say so, and setup and sample data still work, but nothing can be checked.
 - Jira Service Management is recommended but not required. The sample requests work in any Jira project.
 - Nothing else: no API keys, no external accounts, no Forge LLM credits. The app makes no calls outside Atlassian.
 
@@ -17,7 +17,7 @@ About 10 minutes from installation link to the first checked NDA.
 ## 2. Set up (2 minutes, as a Jira admin)
 
 1. If you have no suitable project, create one: Jira > Create project. A Jira Service Management legal project (template "Legal service management") works best; any Jira project works.
-2. Open Jira settings (gear icon) > Apps > NDA Playbook Desk.
+2. Open the settings page: gear icon (top right) > Marketplace apps ("Apps" on some sites) > NDA Playbook Desk, in the left sidebar under Apps.
 3. Under Routing:
    - Projects with NDA requests: enter your project key (for example LEGAL).
    - Senior reviewer: choose yourself (or any assignable user).
@@ -33,15 +33,15 @@ The playbook (nine clauses, each with a standard position, an acceptable fallbac
 
 Please follow these steps in order: the second batch builds on a decision you make after the first.
 
-1. Apps menu (top bar) > NDA queue. You see the nine open requests, all "Not checked".
+1. Apps (left sidebar) > NDA queue. You see the nine open requests, all "Not checked".
 2. Batch 1: click Check 5 unchecked requests with Rovo. Rovo Chat opens with the NDA Playbook Desk agent and the request keys.
-3. The agent reads each request and its attachments and the playbook, then asks for one confirmation: Save NDA reviews in a batch. Click Confirm. (If the button does not react, click it again; the confirmation dialog should disappear.)
+3. The agent reads each request and its attachments and the playbook, then asks for one confirmation: Save NDA reviews in a batch. Scroll to the bottom of the Rovo chat and click Confirm selected once.
 4. After 10 to 40 seconds, refresh the queue: the five requests now show their result, worst first.
 
 ### One request in detail, and a decision
 
 1. In the queue, click the key of the Pellucid Robotics warehouse robotics request (attached as a PDF, marked Senior review).
-2. Open the NDA Playbook Desk panel on the request (app icon in the issue view) and look at:
+2. Open the NDA Playbook Desk panel on the request (the NDA Playbook Desk button under the request title; in a Jira Software project, the apps icon under the title > NDA Playbook Desk) and look at:
    - The clause cards, worst first, each with the exact quote from the NDA and suggested replacement wording.
    - "Read from:" which file the agent's quotes were found in.
    - "Routing:" the request was assigned to the senior reviewer and moved to an in-review status.

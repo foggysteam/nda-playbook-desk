@@ -77,7 +77,7 @@ const App = () => {
       {
         key: 'request',
         content: (
-          <Stack space="space.025">
+          <Stack space="space.025" alignInline="start">
             <Button appearance="subtle" spacing="compact" onClick={() => router.open({ target: 'issue', issueKey: r.key })}>{r.key}</Button>
             <Text size="small">{r.summary}</Text>
           </Stack>

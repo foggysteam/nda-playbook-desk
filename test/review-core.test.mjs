@@ -84,3 +84,20 @@ test('source usage counts quotes per source', () => {
   ]);
   assert.deepEqual(usage.map((u) => [u.name, u.quotesFound]), [['Request description', 0], ['nda.pdf', 2]]);
 });
+
+test('a repeated save of the same input within the window is recognised, anything else is not', async () => {
+  const { inputFingerprint, isRepeatSave, REPEAT_WINDOW_MS } = await import('../src/backend/review-core.js');
+  const input = { counterparty: 'Acme', items: [{ clauseId: 'law', position: 'walk-away', found: 'Delaware' }] };
+  const fp = inputFingerprint(input);
+  assert.equal(fp, inputFingerprint(JSON.parse(JSON.stringify(input))));
+  assert.notEqual(fp, inputFingerprint({ ...input, counterparty: 'Acme Ltd' }));
+  assert.equal(inputFingerprint(JSON.stringify(input)), fp, 'string and object input give the same fingerprint');
+  const now = Date.parse('2026-12-03T10:00:00Z');
+  const stored = { inputFingerprint: fp, reviewedAt: '2026-12-03T09:59:40Z' };
+  assert.equal(isRepeatSave(stored, fp, now), true);
+  assert.equal(isRepeatSave(stored, inputFingerprint({ ...input, counterparty: 'Other' }), now), false);
+  assert.equal(isRepeatSave({ ...stored, reviewedAt: new Date(now - REPEAT_WINDOW_MS - 1000).toISOString() }, fp, now), false);
+  assert.equal(isRepeatSave({ ...stored, decision: { type: 'escalated' } }, fp, now), false, 'after a decision, a new check is a new save');
+  assert.equal(isRepeatSave(null, fp, now), false);
+  assert.equal(isRepeatSave({ reviewedAt: stored.reviewedAt }, fp, now), false, 'older reviews without a fingerprint never count as repeats');
+});

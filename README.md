@@ -8,7 +8,7 @@ Not legal advice. The legal team makes every decision. All sample companies and 
 
 ## Install and try it
 
-- Requirements: a Jira Cloud site with Rovo enabled; you need to be an org admin to install. No API keys, external accounts or Forge LLM credits.
+- Requirements: a Jira Cloud site with Rovo enabled (Rovo comes with Jira Standard and above, not the Free plan); you need to be an org admin to install. No API keys, external accounts or Forge LLM credits.
 - Step-by-step guide, including sample data: [JUDGES.md](JUDGES.md).
 
 ## Develop
