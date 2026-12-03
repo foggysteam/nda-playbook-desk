@@ -2,7 +2,7 @@ import { buildReview, inputFingerprint, isRepeatSave, sourceUsage, RISK_TITLE, P
 import { getNdaSources, describeSource } from './sources';
 import { getPlaybook } from './playbook';
 import { getSettings } from './settings';
-import { buildPrecedent, partyKey, precedentLine } from './precedent';
+import { buildPrecedent, partyKey, precedentKeys, precedentLine, refreshPrecedent } from './precedent';
 import { routeRequest, routingLine } from './routing';
 import { bulletList, doc, heading, paragraph, panel, strong, table, text } from './adf';
 import {
@@ -137,11 +137,27 @@ export async function getReview(issueKey) {
   return getIssueProperty(checkIssueKey(issueKey), REVIEW_PROPERTY);
 }
 
+// For the panel: the stored review, with precedent decisions brought up to date. Precedent is captured
+// when the NDA is checked; a request decided since then would otherwise still read "No decision yet".
+export async function getReviewWithCurrentPrecedent(issueKey) {
+  const review = await getReview(issueKey);
+  const keys = precedentKeys(review && review.precedent);
+  if (!keys.length) return review;
+  const current = {};
+  await Promise.all(keys.map(async (k) => {
+    const r = await getIssueProperty(k, REVIEW_PROPERTY).catch(() => null);
+    if (r) current[k] = r;
+  }));
+  return { ...review, precedent: refreshPrecedent(review.precedent, current) };
+}
+
 export async function markDecision(issueKey, decision, accountId) {
   const key = checkIssueKey(issueKey);
   const review = await getReview(key);
   if (!review) throw new Error('There is no playbook review on this work item yet.');
   if (!['approved', 'escalated'].includes(decision)) throw new Error(`Unknown decision "${decision}".`);
+  // The same decision twice (a double click, or a second person) changes nothing: no second move, note or label change.
+  if (review.decision && review.decision.type === decision) return { ...review, repeated: true };
   const me = await getMyself().catch(() => null);
   let routing;
   if (decision === 'approved') {

@@ -6,12 +6,20 @@ export const STATUS_PREFERENCES = {
   approve: { names: ['with other party', 'approved', 'resolved', 'done', 'completed', 'closed'], category: 'done', onlyFromNew: false },
 };
 
+// Statuses that mean the request was dropped. The app never moves a request into one of these:
+// an approval is not a cancellation, even when the workflow files both under "done".
+export const NEGATIVE_STATUS = /cancel|declin|reject|won'?t|withdr[ae]w|obsolete|duplicate|abandon|lost|void/i;
+
 // transitions: [{ id, name, to: { name, statusCategory: { key } }, fields }]
-export function pickTransition(transitions, purpose, currentCategory) {
+export function pickTransition(transitions, purpose, currentCategory, currentName) {
   const pref = STATUS_PREFERENCES[purpose];
   if (!pref) throw new Error(`Unknown routing purpose "${purpose}".`);
   if (pref.onlyFromNew && currentCategory && currentCategory !== 'new') return { skip: 'already in progress' };
-  const usable = (transitions || []).filter((t) => {
+  if (purpose === 'approve') {
+    if (currentCategory === 'done') return { skip: 'already closed' };
+    if (currentName && pref.names.includes(String(currentName).toLowerCase())) return { skip: 'already moved on' };
+  }
+  const usable = (transitions || []).filter((t) => !(t.to && NEGATIVE_STATUS.test(t.to.name))).filter((t) => {
     const required = Object.entries(t.fields || {}).filter(([, f]) => f.required && !f.hasDefaultValue);
     return required.every(([key, f]) => key === 'resolution' && Array.isArray(f.allowedValues) && f.allowedValues.length);
   });

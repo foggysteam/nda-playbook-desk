@@ -34,7 +34,7 @@ export async function routeRequest(issueKey, purpose, { assignSenior = false } =
     return result;
   }
   try {
-    const pick = pickTransition(await getTransitions(issueKey), purpose, current.category);
+    const pick = pickTransition(await getTransitions(issueKey), purpose, current.category, current.name);
     if (pick.skip) {
       result.statusNote = `Status left as ${current.name} (${pick.skip}).`;
     } else {

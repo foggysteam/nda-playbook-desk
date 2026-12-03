@@ -58,7 +58,7 @@ const App = () => {
   if (state.loading && !state.rows) return <Spinner label="Loading NDA requests" />;
   if (state.error) return <SectionMessage appearance="error" title="Could not load the queue"><Text>{state.error}</Text></SectionMessage>;
 
-  const { rows = [], summary, projects = [], next = [] } = state;
+  const { rows = [], summary, projects = [], hidden = [], next = [] } = state;
   if (!projects.length) {
     return (
       <SectionMessage
@@ -97,6 +97,11 @@ const App = () => {
         <Heading as="h2">NDA queue</Heading>
         <Text>{`${summary.total} open request(s) in ${projects.join(', ')}: ${summary.escalated} for senior review, ${summary.high} high, ${summary.medium} medium, ${summary.low} low, ${summary.unchecked} not checked, ${summary.decided} decided. Worst first.`}</Text>
       </Stack>
+      {hidden.length ? (
+        <SectionMessage appearance="warning" title={`You cannot see ${hidden.join(', ')}`}>
+          <Text>{`The queue only lists requests you can open in Jira, so ${hidden.length === 1 ? 'this project is' : 'these projects are'} left out. Ask a Jira admin or the project's admin to add you to the project (for a service project, as an agent).`}</Text>
+        </SectionMessage>
+      ) : null}
       {!rovoOn ? <SectionMessage appearance="warning"><Text>Rovo is not turned on for this site, so requests cannot be checked from here.</Text></SectionMessage> : null}
       <Box>
         <Inline space="space.100" alignBlock="center" shouldWrap>
@@ -104,7 +109,7 @@ const App = () => {
             <Button appearance="rovo" onClick={checkBatch}>{`Check ${next.length} unchecked request${next.length === 1 ? '' : 's'} with Rovo`}</Button>
           ) : null}
           {rovoOn && next.length ? <Text size="small" color="color.text.subtle">{`One confirmation saves the whole batch (${next.join(', ')}). Batches hold up to 5.`}</Text> : null}
-          {!next.length ? <Text size="small" color="color.text.subtle">Every open request has been checked.</Text> : null}
+          {!next.length && rows.length ? <Text size="small" color="color.text.subtle">Every open request has been checked.</Text> : null}
           <Button appearance="subtle" onClick={load}>Refresh</Button>
         </Inline>
       </Box>

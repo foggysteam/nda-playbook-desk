@@ -133,12 +133,22 @@ const App = () => {
     }
   };
 
+  const [done, setDone] = useState(null);
+
   const decide = async (decision) => {
     setBusy(decision);
+    setDone(null);
     const res = await invoke('decide', { decision });
     setBusy(null);
-    if (!res.ok) setState((s) => ({ ...s, error: res.error }));
-    else setState((s) => ({ ...s, review: res.data, error: null }));
+    if (!res.ok) return setState((s) => ({ ...s, error: res.error }));
+    const { repeated, ...review } = res.data;
+    setState((s) => ({ ...s, review, error: null }));
+    const d = review.decision || {};
+    const what = d.type === 'approved' ? 'Approved' : 'Escalated';
+    const routing = d.routing ? [d.routing.assignNote, d.routing.statusNote].filter(Boolean).join(' ') : '';
+    return setDone(repeated
+      ? { appearance: 'information', text: `Already ${what.toLowerCase()}${d.byName ? ` by ${d.byName}` : ''}. Nothing was changed.` }
+      : { appearance: 'success', text: `${what}. An internal note was added.${routing ? ` ${routing}` : ''} Refresh the page to see the new status in Jira.` });
   };
 
   if (state.loading) return <Spinner label="Loading review" />;
@@ -157,23 +167,24 @@ const App = () => {
           <Text>Ask the NDA Playbook Desk agent to compare this NDA with your team's playbook. It adds an internal note with every clause, sets a risk label and flags walk-away terms for senior counsel.</Text>
         </SectionMessage>
       )}
+      {done ? <SectionMessage appearance={done.appearance}><Text>{done.text}</Text></SectionMessage> : null}
       <Inline space="space.100" shouldWrap>
         {rovoOn ? (
           <Button appearance={review ? 'default' : 'rovo'} onClick={() => askRovo(Boolean(review))}>
             {review ? 'Check again with Rovo' : 'Check with Rovo'}
           </Button>
         ) : null}
-        {review ? (
+        {review && !(review.decision && review.decision.type === 'approved') ? (
           <LoadingButton appearance="primary" isLoading={busy === 'approved'} isDisabled={Boolean(busy)} onClick={() => decide('approved')}>
             Approve with suggested changes
           </LoadingButton>
         ) : null}
-        {review ? (
+        {review && !(review.decision && review.decision.type === 'escalated') ? (
           <LoadingButton appearance="warning" isLoading={busy === 'escalated'} isDisabled={Boolean(busy)} onClick={() => decide('escalated')}>
             Escalate
           </LoadingButton>
         ) : null}
-        <Button appearance="subtle" onClick={load}>Refresh</Button>
+        <Button appearance="subtle" onClick={() => { setDone(null); load(); }}>Refresh</Button>
       </Inline>
     </Stack>
   );

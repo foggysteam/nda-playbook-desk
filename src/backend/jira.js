@@ -211,6 +211,16 @@ export async function getStatus(issueKey) {
   };
 }
 
+// The NDA projects the current user cannot see (Jira answers 404 for a project hidden from them).
+export async function hiddenProjects(projectKeys) {
+  const keys = (projectKeys || []).filter((k) => /^[A-Z][A-Z0-9_]+$/.test(k));
+  const seen = await Promise.all(keys.map(async (k) => {
+    const res = await api.asUser().requestJira(route`/rest/api/3/project/${k}`, { headers: { Accept: 'application/json' } });
+    return res.status === 404 ? k : null;
+  }));
+  return seen.filter(Boolean);
+}
+
 // Open requests in the NDA projects, with the stored review attached.
 export async function searchQueue(projectKeys, max = 100) {
   if (!projectKeys.length) return [];

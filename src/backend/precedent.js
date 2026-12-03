@@ -80,3 +80,29 @@ export function precedentLine(m) {
   const when = m.date ? `, ${m.date}` : '';
   return `${m.key} (${m.counterparty}${when}): ${m.position}; ${m.decision}${m.decisionType === 'open' ? '' : who}`;
 }
+
+export function precedentKeys(precedent) {
+  if (!precedent) return [];
+  const keys = new Set((precedent.sameCounterparty || []).map((x) => x.key));
+  for (const ms of Object.values(precedent.byClause || {})) for (const m of ms) keys.add(m.key);
+  return [...keys].filter(Boolean).slice(0, 20);
+}
+
+// reviews: { [key]: the current stored review }. Keys missing from it keep what was stored.
+export function refreshPrecedent(precedent, reviews) {
+  if (!precedent) return precedent;
+  const now = (key) => (reviews[key] ? outcome(reviews[key]) : null);
+  const sameCounterparty = (precedent.sameCounterparty || []).map((x) => {
+    const o = now(x.key);
+    return o ? { ...x, decision: o.label, decidedBy: o.by } : x;
+  });
+  const byClause = {};
+  for (const [id, ms] of Object.entries(precedent.byClause || {})) {
+    byClause[id] = ms.map((m) => {
+      const o = now(m.key);
+      if (!o) return m;
+      return { ...m, decision: o.label, decisionType: o.type, decidedBy: o.by, date: day(o.at || (reviews[m.key] && reviews[m.key].reviewedAt)) || m.date };
+    });
+  }
+  return { ...precedent, sameCounterparty, byClause };
+}

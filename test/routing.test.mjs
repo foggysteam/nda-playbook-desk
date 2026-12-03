@@ -28,3 +28,15 @@ test('a transition that needs fields we cannot fill is skipped; a required resol
 test('no transitions means no move', () => {
   assert.equal(pickTransition([], 'approve', 'new').skip, 'no matching status in this workflow');
 });
+
+test('approve never moves a request into a cancelled or declined status', () => {
+  const tr = [t('91', 'Cancelled', 'done'), t('92', 'Declined', 'done')];
+  assert.equal(pickTransition(tr, 'approve', 'indeterminate', 'In Review By Legal').skip, 'no matching status in this workflow');
+  assert.equal(pickTransition([t('91', 'Cancelled', 'done'), t('93', 'Signed', 'done')], 'approve', 'indeterminate').transition.id, '93');
+});
+
+test('approve does not move a request that has already moved on or is closed', () => {
+  const tr = [t('91', 'Cancelled', 'done'), t('21', 'Done', 'done')];
+  assert.equal(pickTransition(tr, 'approve', 'indeterminate', 'With Other Party').skip, 'already moved on');
+  assert.equal(pickTransition(tr, 'approve', 'done', 'Signed').skip, 'already closed');
+});

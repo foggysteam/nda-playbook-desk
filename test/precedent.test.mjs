@@ -34,3 +34,20 @@ test('no history gives empty precedent', () => {
   const p = buildPrecedent({ issueKey: 'A-1', counterparty: 'X Ltd', items: [{ clauseId: 'law', position: 'walk-away' }] }, []);
   assert.deepEqual(p, { searched: 0, sameCounterparty: [], byClause: {} });
 });
+
+test('refreshPrecedent brings decisions made after the check up to date', async () => {
+  const { precedentKeys, refreshPrecedent } = await import('../src/backend/precedent.js');
+  const stored = {
+    searched: 2,
+    sameCounterparty: [{ key: 'LEGAL-3', date: '2026-12-03', risk: 'high', decision: 'No decision yet', decidedBy: null }],
+    byClause: { law: [{ key: 'LEGAL-3', position: 'walk-away', decision: 'No decision yet', decisionType: 'open', decidedBy: null, date: '2026-12-03' },
+      { key: 'LEGAL-4', position: 'fallback', decision: 'No decision yet', decisionType: 'open', decidedBy: null, date: '2026-12-03' }] },
+  };
+  assert.deepEqual(precedentKeys(stored).sort(), ['LEGAL-3', 'LEGAL-4']);
+  const fresh = refreshPrecedent(stored, { 'LEGAL-3': { reviewedAt: '2026-12-03T10:00:00Z', decision: { type: 'escalated', byName: 'Sam Reviewer', at: '2026-12-04T09:00:00Z' } } });
+  assert.equal(fresh.sameCounterparty[0].decision, 'Escalated');
+  assert.equal(fresh.sameCounterparty[0].decidedBy, 'Sam Reviewer');
+  assert.equal(fresh.byClause.law[0].decisionType, 'escalated');
+  assert.equal(fresh.byClause.law[0].date, '2026-12-04');
+  assert.equal(fresh.byClause.law[1].decision, 'No decision yet');
+});

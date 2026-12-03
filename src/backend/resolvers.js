@@ -1,10 +1,10 @@
 import Resolver from '@forge/resolver';
 import { getPlaybook, isUsingSample, resetPlaybook, savePlaybook } from './playbook';
-import { getReview, markDecision } from './review';
+import { getReviewWithCurrentPrecedent, markDecision } from './review';
 import { createSampleData } from './sample';
 import { isJiraAdmin, getUserName } from './jira';
 import { getSettings, saveSettings } from './settings';
-import { searchQueue } from './jira';
+import { hiddenProjects, searchQueue } from './jira';
 import { orderQueue, summariseQueue, nextBatch } from './queue-core';
 
 const resolver = new Resolver();
@@ -25,8 +25,12 @@ const adminOnly = (fn) => async (req) => {
 
 const issueKeyOf = (req) => req.context && req.context.extension && req.context.extension.issue && req.context.extension.issue.key;
 
-resolver.define('getReview', wrap(async (req) => ({ issueKey: issueKeyOf(req), review: await getReview(issueKeyOf(req)) })));
-resolver.define('decide', wrap(async (req) => markDecision(issueKeyOf(req), req.payload.decision, req.context.accountId)));
+resolver.define('getReview', wrap(async (req) => ({ issueKey: issueKeyOf(req), review: await getReviewWithCurrentPrecedent(issueKeyOf(req)) })));
+resolver.define('decide', wrap(async (req) => {
+  const result = await markDecision(issueKeyOf(req), req.payload.decision, req.context.accountId);
+  const review = await getReviewWithCurrentPrecedent(issueKeyOf(req)).catch(() => null);
+  return { ...(review || result), repeated: Boolean(result.repeated) };
+}));
 
 resolver.define('getPlaybook', wrap(async () => ({ playbook: await getPlaybook(), isSample: await isUsingSample() })));
 resolver.define('savePlaybook', wrap(adminOnly(async (req) => ({ playbook: await savePlaybook(req.payload.playbook), isSample: false }))));
@@ -44,9 +48,11 @@ resolver.define('saveSettings', wrap(adminOnly(async (req) => {
 
 resolver.define('getQueue', wrap(async () => {
   const settings = await getSettings();
-  const rows = orderQueue(await searchQueue(settings.ndaProjects));
+  const [found, hidden] = await Promise.all([searchQueue(settings.ndaProjects), hiddenProjects(settings.ndaProjects).catch(() => [])]);
+  const rows = orderQueue(found);
   return {
     projects: settings.ndaProjects,
+    hidden,
     summary: summariseQueue(rows),
     next: nextBatch(rows),
     rows: rows.map((r) => ({

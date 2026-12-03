@@ -71,6 +71,8 @@ Please follow these steps in order: the second batch builds on a decision you ma
 
 - Stored in your site only: the playbook and settings (Forge storage), each review (an issue property on the request), and the project list (an app property). No data leaves Atlassian; the app has no external network access.
 - The agent reads only what the current user can see; precedent searches run as the current user.
+- Who can do what: the settings page is for Jira admins only. Everyone else works with Jira's own permissions: tested on 3 Dec 2026 with a user who is only an agent on the service project (no admin rights), who could use the queue, run checks with Rovo, approve and escalate. A user who cannot open an NDA project sees a note in the queue saying so, not its requests.
+- Approve and Escalate record a decision once: a second click, or a second person on a stale page, gets "Nothing was changed". Approve moves a request on only from an open status, and never into a status such as Cancelled or Declined.
 
 ## Known limits
 
