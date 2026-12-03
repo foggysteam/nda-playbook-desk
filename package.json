@@ -1,0 +1,26 @@
+{
+  "name": "nda-playbook-desk",
+  "version": "0.1.0",
+  "description": "Rovo agent that checks NDA review requests in Jira against your legal team's playbook.",
+  "main": "index.js",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "lint": "eslint src/**/*",
+    "test": "node --test test/review-core.test.mjs test/documents.test.mjs test/precedent.test.mjs test/checks.test.mjs test/routing.test.mjs test/queue.test.mjs test/samples.test.mjs test/freeze.test.mjs"
+  },
+  "devDependencies": {
+    "eslint": "^8.56.0",
+    "eslint-plugin-react-hooks": "^4.6.0"
+  },
+  "dependencies": {
+    "@forge/api": "^8.5.1",
+    "@forge/bridge": "^7.4.0",
+    "@forge/kvs": "latest",
+    "@forge/react": "^12.6.0",
+    "@forge/resolver": "^2.0.2",
+    "fflate": "^0.8.3",
+    "react": "^18.2.0",
+    "unpdf": "^2.2.3"
+  }
+}

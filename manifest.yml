@@ -1,0 +1,182 @@
+modules:
+  rovo:agent:
+    - key: nda-playbook-agent
+      name: NDA Playbook Desk
+      description: Checks NDA review requests against your legal team's playbook, posts a clause-by-clause table and routes walk-away terms to senior counsel.
+      icon: resource:icons;nda-playbook-desk.svg
+      prompt: resource:agent;prompt.txt
+      conversationStarters:
+        - Review the NDA in this request against our playbook
+        - Which clauses does our NDA playbook cover?
+        - What is our fallback position on the term of confidentiality?
+      actions:
+        - get-nda-request
+        - get-playbook
+        - save-review
+        - save-reviews
+  action:
+    - key: get-nda-request
+      name: Get NDA request
+      function: getNdaRequest
+      actionVerb: GET
+      description: >
+        Reads a Jira NDA review request: summary, requester, status, and the NDA text from the
+        request description and from attached Word (.docx), PDF or text files, labelled by source.
+        Use it before comparing an NDA.
+      inputs:
+        issueKey:
+          title: Work item key
+          type: string
+          required: false
+          description: The Jira work item key, for example NDADESK-3. Leave empty to use
+            the work item the user is viewing.
+    - key: get-playbook
+      name: Get NDA playbook
+      function: getPlaybook
+      actionVerb: GET
+      description: >
+        Returns the legal team's NDA playbook: for each clause, its id, standard
+        position, acceptable fallback, walk-away position and whether walk-away
+        terms go to senior counsel.
+      inputs:
+        topic:
+          title: Topic
+          type: string
+          required: false
+          description: Optional clause or topic the user asked about. The whole playbook
+            is always returned.
+    - key: save-review
+      name: Save NDA review
+      function: saveReview
+      actionVerb: CREATE
+      description: >
+        Saves a finished comparison on the Jira request: internal note with the clause table and
+        precedent, risk label, and for walk-away terms assigns it to the senior reviewer set in
+        settings. Call get-nda-request and get-playbook first.
+      inputs:
+        issueKey:
+          title: Work item key
+          type: string
+          required: true
+          description: The Jira work item key that was compared, for example NDADESK-3.
+        reviewJson:
+          title: Review JSON
+          type: string
+          required: true
+          description: >
+            JSON object {"counterparty","summary","items":[{"clauseId","position","found","suggestion"}]},
+            one item per playbook clause id. position is standard, fallback, walk-away, missing or
+            unclear. suggestion is empty when standard.
+    - key: save-reviews
+      name: Save NDA reviews in a batch
+      function: saveReviews
+      actionVerb: CREATE
+      description: >
+        Saves finished comparisons for up to 5 Jira requests in one call, each exactly as
+        save-review would, so the user confirms once per batch. Call get-nda-request for each
+        request and get-playbook first.
+      inputs:
+        reviewsJson:
+          title: Reviews JSON
+          type: string
+          required: true
+          description: >
+            JSON array of up to 5 objects {"issueKey","counterparty","summary","items":[...]},
+            items exactly as in save-review, one item per playbook clause id.
+  rovo:mcp:
+    - key: nda-playbook-mcp
+      name: NDA Playbook Desk
+      tools:
+        - get-nda-request
+        - get-playbook
+        - save-review
+        - save-reviews
+  jira:entityProperty:
+    - key: nda-review-index
+      entityType: issue
+      propertyKey: nda-playbook-review
+      values:
+        - path: overallRisk
+          type: string
+          searchAlias: ndaRisk
+        - path: counterpartyKey
+          type: string
+          searchAlias: ndaCounterparty
+        - path: decision.type
+          type: string
+          searchAlias: ndaDecision
+        - path: reviewedAt
+          type: date
+          searchAlias: ndaReviewedAt
+  jira:globalPage:
+    - key: nda-queue
+      resource: queue
+      resolver:
+        function: resolver
+      render: native
+      title: NDA queue
+      icon: resource:icons;nda-playbook-desk.svg
+  jira:issuePanel:
+    - key: nda-review-panel
+      resource: panel
+      resolver:
+        function: resolver
+      render: native
+      title: NDA Playbook Desk
+      icon: resource:icons;nda-playbook-desk.svg
+      displayConditions:
+        or:
+          jiraExpression: "app.properties['ndaProjects'] != null && app.properties['ndaProjects'].projects.includes(project.key)"
+          entityPropertyExists:
+            entity: issue
+            propertyKey: nda-playbook-review
+  jira:adminPage:
+    - key: nda-playbook-settings
+      resource: admin
+      resolver:
+        function: resolver
+      render: native
+      title: NDA Playbook Desk
+      icon: resource:icons;nda-playbook-desk.svg
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: getNdaRequest
+      handler: index.getNdaRequestAction
+    - key: getPlaybook
+      handler: index.getPlaybookAction
+    - key: saveReview
+      handler: index.saveReviewAction
+    - key: saveReviews
+      handler: index.saveReviewsAction
+resources:
+  - key: panel
+    path: src/frontend/panel.jsx
+  - key: admin
+    path: src/frontend/admin.jsx
+  - key: queue
+    path: src/frontend/queue.jsx
+  - key: agent
+    path: resource/agent
+  - key: icons
+    path: static/icons
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - write:app-data:jira
+    - storage:app
+app:
+  rovo:
+    tag: ndadesk
+    description: Compare NDAs in Jira requests with your team's clause playbook and record the result
+    keywords:
+      - nda
+      - contract-review
+      - playbook
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/6d371105-7c39-4b91-80a2-5e06581c6702
