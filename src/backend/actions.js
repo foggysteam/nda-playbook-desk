@@ -101,7 +101,7 @@ export async function saveReviewAction(payload, context) {
     const key = issueKeyFrom(payload);
     if (!key) return 'ERROR: No work item key given.';
     const { review, priorityRaised, repeated } = await saveReview(key, payload.reviewJson, userFrom(payload, context));
-    if (repeated) return `${key} already has this same review, saved a moment ago (${review.overallRisk} risk). Nothing was changed.`;
+    if (repeated) return `${key} already has this same review, saved a moment ago${review ? ` (${review.overallRisk} risk)` : ''}. Nothing was changed.`;
     const lines = review.items.map((i) => `- ${i.clause}: ${i.position}${i.escalate ? ' (escalate)' : ''}`);
     return [
       `Saved the review on ${key}: ${review.overallRisk} risk${review.escalate ? ', flagged for senior review' : ''}.`,
@@ -130,7 +130,7 @@ export async function saveReviewsAction(payload, context) {
   for (const { key, review: input } of batch) {
     try {
       const { review, repeated } = await saveReview(key, input, userFrom(payload, context));
-      if (repeated) { lines.push(`- ${key}: already saved with this same review a moment ago (${review.overallRisk} risk); nothing changed.`); continue; }
+      if (repeated) { lines.push(`- ${key}: already saved with this same review a moment ago${review ? ` (${review.overallRisk} risk)` : ''}; nothing changed.`); continue; }
       const flagged = review.items.filter((i) => i.position !== 'standard').map((i) => `${i.clause} ${i.position}`);
       const routing = review.routing ? [review.routing.assignNote, review.routing.statusNote].filter(Boolean).join(' ') : '';
       lines.push(`- ${key}: saved, ${review.overallRisk} risk${review.escalate ? ', flagged for senior review' : ''}. Not standard: ${flagged.join('; ') || 'none'}.${review.checksTriggered ? ` Automatic checks flagged ${review.checksTriggered} clause(s).` : ''}${routing ? ` Routing: ${routing}` : ''}`);

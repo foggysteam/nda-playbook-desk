@@ -1,3 +1,4 @@
+import { kvs } from '@forge/kvs';
 import { buildReview, inputFingerprint, isRepeatSave, sourceUsage, RISK_TITLE, POSITION_TITLE } from './review-core';
 import { getNdaSources, describeSource } from './sources';
 import { getPlaybook } from './playbook';
@@ -105,6 +106,11 @@ export async function saveReview(issueKey, reviewJson, accountId) {
   const fingerprint = inputFingerprint(reviewJson);
   const existing = await getIssueProperty(key, REVIEW_PROPERTY).catch(() => null);
   if (isRepeatSave(existing, fingerprint)) return { key, review: existing, priorityRaised: false, repeated: true };
+  // Rovo can retry a slow action while the first call is still running, so two saves of the same review
+  // can arrive at the same moment, before either has stored anything. Only the first to claim it saves.
+  if (!(await claimSave(key, fingerprint))) {
+    return { key, review: await waitForReview(key), priorityRaised: false, repeated: true };
+  }
   const playbook = await getPlaybook();
   const [{ sources }, me] = await Promise.all([getNdaSources(key), getMyself().catch(() => null)]);
   const sourceText = sources.filter((x) => x.text).map((x) => x.text).join(String.fromCharCode(10, 10));
@@ -131,6 +137,27 @@ export async function saveReview(issueKey, reviewJson, accountId) {
   await addInternalComment(key, reviewCommentAdf(review));
 
   return { key, review, priorityRaised: priority };
+}
+
+async function claimSave(key, fingerprint) {
+  const lock = `save-claim:${key}:${fingerprint}`;
+  try {
+    await kvs.set(lock, Date.now(), { ttl: { unit: 'MINUTES', value: 10 }, keyPolicy: 'FAIL_IF_EXISTS' });
+    return true;
+  } catch (e) {
+    const held = await kvs.get(lock).catch(() => undefined);
+    if (held !== undefined && held !== null) return false;
+    throw e;
+  }
+}
+
+async function waitForReview(key) {
+  for (let i = 0; i < 6; i += 1) {
+    const r = await getIssueProperty(key, REVIEW_PROPERTY).catch(() => null);
+    if (r) return r;
+    await new Promise((done) => { setTimeout(done, 1500); });
+  }
+  return null;
 }
 
 export async function getReview(issueKey) {
